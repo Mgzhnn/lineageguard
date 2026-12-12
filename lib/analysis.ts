@@ -610,10 +610,10 @@ function canonicalizeQuantityToken(raw: string): string {
     .replace(/[–—]/g, "-");
   // Separate the range delimiter from unary signs, then propagate the shared
   // unit/currency before converting both endpoints.
-  const range = /^([$€£₩]?[+-]?(?:\d+(?:\.\d+)?|\.\d+))([^\d-]*?)-([$€£₩]?[+-]?(?:\d+(?:\.\d+)?|\.\d+))(.*)$/.exec(token.replace(/\s+/g, ""));
-  if (!range) return canonicalizeQuantitySide(token.replace(/^([+-])([$€£₩])/, "$2$1"));
-  let left = range[1];
-  let right = range[3];
+  const range = /^((?:[+-]?[$€£₩]|[$€£₩]?[+-]?)(?:\d+(?:\.\d+)?|\.\d+))([^\d-]*?)-((?:[+-]?[$€£₩]|[$€£₩]?[+-]?)(?:\d+(?:\.\d+)?|\.\d+))(.*)$/.exec(token.replace(/\s+/g, ""));
+  if (!range) return canonicalizeQuantitySide(token.replace(/^([+-])\s*([$€£₩])\s*/, "$2$1"));
+  let left = range[1].replace(/^([+-])([$€£₩])/, "$2$1");
+  let right = range[3].replace(/^([+-])([$€£₩])/, "$2$1");
   const leftCurrency = left.match(/^[$€£₩]/)?.[0] ?? "";
   const rightCurrency = right.match(/^[$€£₩]/)?.[0] ?? "";
   if (!leftCurrency) left = rightCurrency + left;
@@ -639,22 +639,32 @@ function extractWordNumberClaims(text: string): string[] {
 }
 
 function extractNumberClaims(text: string) {
-  const numericText = text.replace(/[０-９]/g, (digit) => String(digit.charCodeAt(0) - 0xff10))
-    .replace(/[−－]/g, "-").replace(/＋/g, "+").replace(/％/g, "%");
+  // Strip Unicode format characters (e.g. zero-width space) and fold full-width
+  // digits/currency/decimal point so invisible characters cannot split numbers.
+  const numericText = text
+    .replace(/\p{Cf}/gu, "")
+    .replace(/[０-９]/g, (digit) => String(digit.charCodeAt(0) - 0xff10))
+    .replace(/[−－]/g, "-")
+    .replace(/＋/g, "+")
+    .replace(/％/g, "%")
+    .replace(/＄/g, "$")
+    .replace(/￡/g, "£")
+    .replace(/￦/g, "₩")
+    .replace(/．/g, ".");
   const { dates, remaining: dated } = extractDateClaims(numericText);
   // Rewrites that mean the same number: "between 12% and 18%" is the range
   // 12–18%, and "5,000 dollars" is $5,000. Bounds stay attached to their
   // number, and a capital M/B/K after digits is a multiplier, not metres.
   const remaining = dated
-    .replace(/\b(up to|at most|no more than|a maximum of)\s+(?=[$€£₩]?[+-]?\d)/gi, "≤")
-    .replace(/\b(at least|no less than|no fewer than|a minimum of)\s+(?=[$€£₩]?[+-]?\d)/gi, "≥")
-    .replace(/\b(less than|fewer than|below)\s+(?=[$€£₩]?[+-]?\d)/gi, "<")
-    .replace(/\b(more than|greater than|above)\s+(?=[$€£₩]?[+-]?\d)/gi, ">")
+    .replace(/\b(up to|at most|no more than|a maximum of)\s+(?=(?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d))/gi, "≤")
+    .replace(/\b(at least|no less than|no fewer than|a minimum of)\s+(?=(?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d))/gi, "≥")
+    .replace(/\b(less than|fewer than|below)\s+(?=(?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d))/gi, "<")
+    .replace(/\b(more than|greater than|above)\s+(?=(?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d))/gi, ">")
     .replace(/(\d)\s?M\b/g, "$1 million")
     .replace(/(\d)\s?B\b/g, "$1 billion")
     .replace(/(\d)\s?K\b/g, "$1 thousand")
     .replace(
-      /\bbetween\s+([$€£₩]?[+-]?\d[^\s]*)\s+and\s+(?=[$€£₩]?[+-]?\d)/gi,
+      /\bbetween\s+((?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d)[^\s]*)\s+and\s+(?=(?:[+-]?[$€£₩]\s*|[$€£₩]?[+-]?)(?:\d|\.\d))/gi,
       "$1 to ",
     )
     .replace(

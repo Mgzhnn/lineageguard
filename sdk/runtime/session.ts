@@ -91,6 +91,7 @@ export class LineageGuardSession {
   private revision = 0;
   private handoffInProgress = false;
   private agentInProgress = false;
+  private reservationSaveChain: Promise<void> = Promise.resolve();
 
   constructor(options: LineageGuardSessionOptions = {}) {
     const config = normalizeSessionOptions(options);
@@ -128,7 +129,22 @@ export class LineageGuardSession {
       currentRunId: () => this.getReport().id,
       emit: (type, message) => this.emit(type, message),
       beforeSideEffect: toolExecutionStore
-        ? () => toolExecutionStore.save(this.reservationSnapshot())
+        ? (onFailure) => {
+            // Serialize reservation saves per session and snapshot inside the
+            // queue so an older, slower save can never overwrite a newer tool's
+            // consumed approval or idempotency record. If a save fails, run
+            // onFailure before releasing the queue so the next queued save
+            // cannot snapshot the failed tool's pending idempotency key.
+            const next = this.reservationSaveChain
+              .catch(() => undefined)
+              .then(() => toolExecutionStore.save(this.reservationSnapshot()))
+              .catch((error) => {
+                onFailure?.();
+                throw error;
+              });
+            this.reservationSaveChain = next;
+            return next;
+          }
         : undefined,
     });
     config.tools.forEach((tool) => this.registerTool(tool));
@@ -519,7 +535,13 @@ export class LineageGuardSession {
 
   async checkpoint(store: LineageGuardSnapshotStore) {
     const snapshot = this.toSnapshot();
-    await store.save(snapshot);
+    // Share the per-session save queue so a slow checkpoint cannot complete
+    // after a later tool reservation save and overwrite it.
+    const next = this.reservationSaveChain
+      .catch(() => undefined)
+      .then(() => store.save(snapshot));
+    this.reservationSaveChain = next;
+    await next;
     return snapshot;
   }
 

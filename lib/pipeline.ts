@@ -316,15 +316,14 @@ export function runReliabilityPipeline(
   const authorityIssues = analysis.issues.filter(
     (issue) => issue.family === "authority",
   );
-  const activeFamilies = unique(
-    analysis.issues
-      .filter(
-        (issue) =>
-          breakIndex === null ||
-          issue.transitionIndex === breakIndex,
-      )
-      .map((issue) => issue.family),
-  );
+  const activeFamilies =
+    breakIndex === null
+      ? []
+      : unique(
+          analysis.issues
+            .filter((issue) => issue.transitionIndex === breakIndex)
+            .map((issue) => issue.family),
+        );
   const firstBreakName =
     breakIndex === null
       ? "no failed transition"
@@ -444,7 +443,11 @@ export function runReliabilityPipeline(
       transitionIndex: breakIndex,
       summary:
         breakIndex === null
-          ? "All three rule families report a stable chain."
+          ? analysis.issues.length
+            ? options.recoveryTransitionIndex === null
+              ? "No recovery transition was selected for this run."
+              : "No transition crossed the configured blocking threshold."
+            : "All three rule families report a stable chain."
           : `${activeFamilies.length}/3 rule families flagged ${firstBreakName}. This is rule agreement, not a probability score.`,
     },
     recovery,

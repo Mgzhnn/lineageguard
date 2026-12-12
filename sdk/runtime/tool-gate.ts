@@ -28,7 +28,7 @@ export type ToolGateHost = {
   currentRunId(): string;
   emit(type: "tool-allowed" | "tool-blocked", message: string): void;
   /** Persists the reservation before a side effect runs (toolExecutionStore). */
-  beforeSideEffect?(): Promise<void>;
+  beforeSideEffect?(onFailure?: () => void): Promise<void>;
 };
 
 type ToolExecutionRecord = PersistedToolExecution & {
@@ -535,8 +535,15 @@ export class ToolGate {
       // memory until saved. Save them before the side effect, so a crash during
       // it cannot be resumed into a second run of the same approval
       // (2026-10-22 review).
-      if (intent.sideEffect && this.host.beforeSideEffect) {
-        await this.host.beforeSideEffect();
+      if (
+        (decision.intent.sideEffect || decision.approvalVerified) &&
+        this.host.beforeSideEffect
+      ) {
+        await this.host.beforeSideEffect(() => {
+          if (record && this.toolExecutions.get(idempotencyKey!) === record) {
+            this.toolExecutions.delete(idempotencyKey!);
+          }
+        });
         if (this.host.isFrozen() || this.host.revision() !== revision) {
           throw new LineageGuardBlockedError({ ...decision, status: "blocked",
             reason: "The run changed or was frozen before tool execution." });
@@ -567,7 +574,9 @@ export class ToolGate {
       // Only a completed execution is deduplicated. A blocked or failed
       // attempt leaves no record, so a retry under the same key re-invokes
       // the tool instead of replaying the error.
-      if (record) this.toolExecutions.delete(idempotencyKey!);
+      if (record && this.toolExecutions.get(idempotencyKey!) === record) {
+        this.toolExecutions.delete(idempotencyKey!);
+      }
       throw error;
     } finally {
       this.activeToolExecutions -= 1;

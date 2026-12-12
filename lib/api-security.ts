@@ -199,9 +199,9 @@ function applyRateLimit(tenantId: string, now: number): EvaluationAccess {
 }
 
 function authFailureKey(request: Request) {
-  const caller = request.headers.get("cf-connecting-ip")?.trim() || "unknown";
-  const tenant = request.headers.get("x-lineageguard-tenant")?.trim() || "-";
-  return `${caller}|${tenant.slice(0, 200)}`;
+  const caller = (request.headers.get("cf-connecting-ip")?.trim() || "unknown").slice(0, 200);
+  const tenant = (request.headers.get("x-lineageguard-tenant")?.trim() || "-").slice(0, 200);
+  return JSON.stringify([caller, tenant]);
 }
 
 function liveFailureWindow(key: string, now: number) {
