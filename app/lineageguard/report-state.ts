@@ -39,11 +39,11 @@ export function requireCurrentReport(
 
 export type TraceImportSource = "file" | "paste";
 
-export type TraceImportResult =
+type TraceImportResult =
   | { ok: true; payload: NormalizedTracePayload }
   | { ok: false; message: string };
 
-export const GRAPH_TRACE_IMPORT_MESSAGE =
+const GRAPH_TRACE_IMPORT_MESSAGE =
   "Graph traces are evaluated by the API and SDK; the workspace renders chains.";
 
 /**

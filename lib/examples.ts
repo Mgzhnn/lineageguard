@@ -1,6 +1,6 @@
 import type { TraceStage } from "./analysis.ts";
 
-export type TraceExample = {
+type TraceExample = {
   id: string;
   name: string;
   eyebrow: string;

@@ -371,7 +371,8 @@ a {
   background: #0b0f16;
 }
 
-.section-kicker {
+.section-kicker,
+.integration-copy > span {
   color: var(--cyan);
   font-family: var(--mono);
   font-size: 9px;
@@ -1915,13 +1916,6 @@ textarea {
   border-right: 1px solid var(--line-strong);
 }
 
-.integration-copy > span {
-  color: var(--cyan);
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
 
 .integration-copy h2 {
   max-width: 520px;

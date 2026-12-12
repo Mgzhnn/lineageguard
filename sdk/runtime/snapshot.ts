@@ -26,7 +26,7 @@ const DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS = 30_000;
 
 let sessionCounter = 0;
 
-export function createSessionId() {
+function createSessionId() {
   const randomId = globalThis.crypto?.randomUUID?.();
   if (randomId) {
     return `LGS-${randomId.replaceAll("-", "").slice(0, 20).toUpperCase()}`;
@@ -52,7 +52,7 @@ export function cleanOptionalText(value: string | undefined, field: string) {
   return value === undefined ? undefined : cleanText(value, field);
 }
 
-export function cloneToolPolicy(policy: ToolPolicy): ToolPolicy {
+function cloneToolPolicy(policy: ToolPolicy): ToolPolicy {
   if (!policy || typeof policy !== "object" || Array.isArray(policy)) {
     throw new Error("Tool policy must be an object.");
   }
@@ -96,7 +96,7 @@ export function cloneToolPolicy(policy: ToolPolicy): ToolPolicy {
   };
 }
 
-export function normalizeBlockingThreshold(
+function normalizeBlockingThreshold(
   threshold: Severity | undefined,
 ): Severity {
   const normalized = threshold ?? "medium";
@@ -283,7 +283,7 @@ export function normalizeSessionOptions(
  * null. Every snapshot must round-trip through `parseTracePayload`, so the
  * session applies the same bounds as the JSON contract.
  */
-export function stageLimitViolation(
+function stageLimitViolation(
   stages: readonly TraceStage[],
   guardrail: string,
   id: string,

@@ -1,6 +1,6 @@
 import { sha256Hex } from "./fingerprint.ts";
 
-export type EvaluationAccess =
+type EvaluationAccess =
   | {
       ok: true;
       tenantId: string;

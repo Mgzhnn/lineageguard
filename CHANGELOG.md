@@ -4,7 +4,7 @@ All notable changes to LineageGuard are documented here.
 
 ## Unreleased
 
-From the 2026-10-22 review (see `docs/BACKLOG.md`):
+From the 2026-10-22 review:
 
 - Detector: an added negation that flips a claim is high; numbers keep
   attached units and suffixes (`30x`, `40ms`, `64GB`, `12th`, `5°C`) and
@@ -54,8 +54,7 @@ From the 2026-10-22 review (see `docs/BACKLOG.md`):
   nosniff headers and advertises `per-isolate-rate-limit`.
 - Dependencies and release: bump `react`, `react-dom`, `@types/react` and
   `@types/react-dom` together to 19.3.0; bump `vinext` to 1.0.1 with a regenerated patch
-  keyed `vinext@1.0.1` (upstream-ready diff in
-  `docs/audit-evidence/vinext-path-sep.patch`); the patch-guard test asserts
+  keyed `vinext@1.0.1`; the patch-guard test asserts
   the module source so it fails on Linux; `verify-release-tag` requires a
   `## <version>` changelog heading; the tarball and rendered-HTML tests read
   the version from the package files.
